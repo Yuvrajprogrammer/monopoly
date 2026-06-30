@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monopoly: Super Electronic Banking Core</title>
+    <!-- Tailwind CSS for high-tech HUD styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for futuristic cyber icon sets -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;600;700&display=swap');
+        
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #06050c;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+        
+        /* Glassmorphism cybernetic panels */
+        .cyber-panel {
+            background: rgba(10, 8, 20, 0.7);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(0, 242, 254, 0.25);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.6);
+        }
+
+        .neon-text-cyan {
+            text-shadow: 0 0 8px rgba(0, 242, 254, 0.7);
+        }
+
+        .neon-border-cyan {
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
+            border-color: rgba(0, 242, 254, 0.7);
+        }
+
+        /* Custom scroll design for audit log and lists */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00f2fe;
+            border-radius: 2px;
+        }
+
+        @keyframes pulse-cyan {
+            0%, 100% { box-shadow: 0 0 10px rgba(0, 242, 254, 0.2); }
+            50% { box-shadow: 0 0 25px rgba(0, 242, 254, 0.6); }
+        }
+        .active-glow {
+            animation: pulse-cyan 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between select-none">
+
+    <!-- HEADER STATUS HUD -->
+    <header class="w-full bg-slate-950/90 border-b border-cyan-500/25 px-6 py-2.5 flex justify-between items-center z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded bg-gradient-to-tr from-cyan-500 to-purple-600 flex items-center justify-center text-white text-lg shadow shadow-cyan-500/30">
+                <i class="fa-solid fa-microchip animate-pulse"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400 font-['Orbitron']">SUPER ELECTRONIC</h1>
+                <p class="text-[10px] tracking-wider text-slate-400 font-medium uppercase">Fully Automated Desktop Simulator</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="hidden md:flex items-center gap-2 px-3 py-1 bg-slate-900/60 rounded border border-slate-800 text-xs font-mono text-emerald-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                <span>ATM CORE ONLINE</span>
+            </div>
+            <button id="soundToggle" onclick="toggleAudio()" class="px-3 py-1 rounded border border-cyan-500/30 bg-cyan-950/20 text-cyan-400 text-xs flex items-center gap-2 hover:bg-cyan-500/10 transition-all">
+                <i id="soundIcon" class="fa-solid fa-volume-high"></i> <span>AUDIO ON</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- INTERACTIVE 4-CORNER GAME SPACE -->
+    <main class="flex-grow w-full h-auto p-4 grid grid-cols-12 gap-4 items-stretch overflow-hidden relative">
+
+        <!-- LEFT COLUMN: CORNER HUD 1 (PLAYER 1), CORNER HUD 3 (PLAYER 3) & SCANNER -->
+        <div class="col-span-12 lg:col-span-3 flex flex-col gap-4">
+            <!-- PLAYER 1 HUD -->
+            <div id="player1Hud" class="cyber-panel rounded-xl p-3.5 flex flex-col gap-2 transition-all duration-300 border-l-4 border-l-emerald-500 opacity-30 scale-95">
+                <div class="flex justify-between items-center border-b border-emerald-500/10 pb-2">
+                    <span class="text-sm font-black font-['Orbitron'] text-emerald-400">P1: MERCHANT</span>
+                    <span id="p1Balance" class="text-lg font-extrabold text-white font-mono">$1500</span>
+                </div>
+                <div class="h-16 overflow-y-auto pr-1">
+                    <span class="text-[9px] uppercase tracking-wider text-slate-500 block mb-1">Deeds Vault:</span>
+                    <div id="p1Properties" class="flex flex-wrap gap-1"></div>
+                </div>
+                <div class="text-[10px] text-slate-400 bg-emerald-950/10 p-1.5 rounded border border-emerald-500/10">
+                    <strong class="text-emerald-300">Specialist:</strong> Earns +$50 back on any property purchase/scan.
+                </div>
+            </div>
+
+            <!-- PLAYER 3 HUD -->
+            <div id="player3Hud" class="cyber-panel rounded-xl p-3.5 flex flex-col gap-2 transition-all duration-300 border-l-4 border-l-fuchsia-500 opacity-30 scale-95">
+                <div class="flex justify-between items-center border-b border-fuchsia-500/10 pb-2">
+                    <span class="text-sm font-black font-['Orbitron'] text-fuchsia-400">P3: FREQUENT FLYER</span>
+                    <span id="p3Balance" class="text-lg font-extrabold text-white font-mono">$1500</span>
+                </div>
+                <div class="h-16 overflow-y-auto pr-1">
+                    <span class="text-[9px] uppercase tracking-wider text-slate-500 block mb-1">Deeds Vault:</span>
+                    <div id="p3Properties" class="flex flex-wrap gap-1"></div>
+                </div>
+                <div class="text-[10px] text-slate-400 bg-fuchsia-950/10 p-1.5 rounded border border-fuchsia-500/10">
+                    <strong class="text-fuchsia-300">Specialist:</strong> Fly directly from Airport runway for only $50.
+                </div>
+            </div>
+
+            <!-- INTEGRATED TILE CORES SCANNER -->
+            <div class="cyber-panel rounded-xl p-3 flex flex-col gap-2 border-l-4 border-l-cyan-500">
+                <div class="flex items-center gap-2 border-b border-cyan-500/10 pb-1.5">
+                    <i class="fa-solid fa-qrcode text-cyan-400 text-xs animate-pulse"></i>
+                    <span class="text-xs font-black tracking-widest text-cyan-400 font-['Orbitron']">CORES SCANNER</span>
+                </div>
+                <div id="inspectorContent" class="flex-grow flex flex-col justify-center">
+                    <p class="text-center text-slate-500 text-[11px] py-4">Click any board sector coordinates to inspect data values</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTRAL COLUMN: INTERACTIVE CANVAS MAP & SYSTEM CONTROL COCKPIT -->
+        <div class="col-span-12 lg:col-span-6 flex flex-col items-center justify-between gap-4 overflow-hidden">
+            
+            <!-- THE ELECTRONIC BOARD CANVAS -->
+            <div class="relative w-full aspect-square max-h-[460px] rounded-2xl p-1 bg-gradient-to-tr from-cyan-500/30 via-slate-900 to-purple-500/30 border border-slate-700/50 shadow-2xl overflow-hidden flex items-center justify-center active-glow">
+                
+                <!-- Center Screen Status inside board -->
+                <div class="absolute inset-[15%] rounded-xl bg-slate-950/95 border border-slate-800 flex flex-col justify-between p-3.5 z-10 text-center font-['Orbitron'] shadow-inner">
+                    <div class="text-[9px] text-cyan-400/80 tracking-widest border-b border-cyan-500/10 pb-1.5 flex justify-between">
+                        <span>ATM FEED: SECURE</span>
+                        <span id="systemLiveClock" class="font-mono text-[9px] text-cyan-500">00:00:00</span>
+                    </div>
+
+                    <div class="my-auto flex flex-col items-center justify-center gap-1.5">
+                        <div id="boardDiceDisplay" class="text-4xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-pink-400 to-purple-500">-</div>
+                        <div id="boardSubStatus" class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Awaiting Setup</div>
+                    </div>
+
+                    <div id="activeActionNotice" class="text-[10px] text-amber-400 font-bold hidden animate-pulse uppercase tracking-wider">
+                        Action Pending - Please Complete Modal Dialog
+                    </div>
+                </div>
+
+                <!-- Canvas Layer -->
+                <canvas id="gameBoardCanvas" class="w-full h-full rounded-xl cursor-crosshair"></canvas>
+            </div>
+
+            <!-- DIGITAL CONTROL MODULE (ATM ENGINE & LEDGER LOG) -->
+            <div class="w-full flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 min-h-0">
+                <!-- SETUP & ACTIVE ACTIONS PANEL -->
+                <div class="cyber-panel rounded-xl p-4 flex flex-col justify-between border-t border-cyan-500/20">
+                    <!-- Setup Screen View -->
+                    <div id="setupView" class="h-full flex flex-col justify-between gap-3">
+                        <div>
+                            <span class="text-xs uppercase tracking-widest text-cyan-300 block mb-1 font-['Orbitron']">Initialize Match</span>
+                            <p class="text-[11px] text-slate-400 leading-relaxed">Configure automated multi-player profiles below on one desktop terminal simulation.</p>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 my-auto">
+                            <button onclick="setPlayerCount(2)" id="btnPlayers2" class="py-1.5 rounded border border-slate-700 bg-slate-900/30 text-slate-400 font-bold font-['Orbitron'] text-xs transition-all">2 P</button>
+                            <button onclick="setPlayerCount(3)" id="btnPlayers3" class="py-1.5 rounded border border-slate-700 bg-slate-900/30 text-slate-400 font-bold font-['Orbitron'] text-xs transition-all">3 P</button>
+                            <button onclick="setPlayerCount(4)" id="btnPlayers4" class="py-1.5 rounded border border-cyan-500/40 bg-cyan-950/30 text-cyan-300 font-bold font-['Orbitron'] text-xs transition-all active-glow">4 P</button>
+                        </div>
+                        <button onclick="startGame()" class="w-full py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white font-bold tracking-widest text-xs rounded shadow-lg transition-all font-['Orbitron']">
+                            RUN CENTRAL INITIALIZATION
+                        </button>
+                    </div>
+
+                    <!-- Gameplay Control cockpit (Initially hidden) -->
+                    <div id="gameplayControls" class="hidden h-full flex flex-col justify-between gap-2">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-[9px] uppercase tracking-wider text-slate-500 block">Operator Channel</span>
+                                <div id="currentPlayerBanner" class="text-md font-extrabold font-['Orbitron'] tracking-wide">P1: Merchant</div>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-[9px] uppercase tracking-wider text-slate-500 block">Atm State</span>
+                                <span class="text-[10px] text-emerald-400 font-mono tracking-wider">SECURE CONNECTION</span>
+                            </div>
+                        </div>
+
+                        <!-- Main Dice Roller button -->
+                        <div class="my-auto flex gap-2">
+                            <button id="rollBtn" onclick="rollDice()" class="flex-1 py-3 rounded bg-gradient-to-tr from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-slate-950 font-black tracking-widest text-xs shadow-md transition-all font-['Orbitron']">
+                                DICE SCANNER
+                            </button>
+                        </div>
+
+                        <!-- Quick Action status indicators -->
+                        <div id="atmConsoleDisplay" class="text-[10px] bg-slate-950/80 p-1.5 rounded border border-slate-800 font-mono text-cyan-400 leading-normal">
+                            System: Ready. Roll to start turn.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LIVE AUDIT LOG -->
+                <div class="cyber-panel rounded-xl p-4 flex flex-col border-t border-cyan-500/20 min-h-0">
+                    <span class="text-[10px] uppercase tracking-widest text-slate-500 block mb-1.5 font-bold font-['Orbitron']">Vault Audit Logs</span>
+                    <div id="auditLog" class="font-mono text-[9px] text-emerald-400/80 flex-grow overflow-y-auto space-y-1 bg-slate-950/60 p-1.5 rounded border border-slate-900 max-h-[140px]">
+                        [SYSTEM INIT] Awaiting player activation setup...
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: CORNER HUD 2 (PLAYER 2), CORNER HUD 4 (PLAYER 4) & HELP CORES -->
+        <div class="col-span-12 lg:col-span-3 flex flex-col gap-4">
+            <!-- PLAYER 2 HUD -->
+            <div id="player2Hud" class="cyber-panel rounded-xl p-3.5 flex flex-col gap-2 transition-all duration-300 border-l-4 border-l-sky-500 opacity-30 scale-95">
+                <div class="flex justify-between items-center border-b border-sky-500/10 pb-2">
+                    <span class="text-sm font-black font-['Orbitron'] text-sky-400">P2: INVESTOR</span>
+                    <span id="p2Balance" class="text-lg font-extrabold text-white font-mono">$1500</span>
+                </div>
+                <div class="h-16 overflow-y-auto pr-1">
+                    <span class="text-[9px] uppercase tracking-wider text-slate-500 block mb-1">Deeds Vault:</span>
+                    <div id="p2Properties" class="flex flex-wrap gap-1"></div>
+                </div>
+                <div class="text-[10px] text-slate-400 bg-sky-950/10 p-1.5 rounded border border-sky-500/10">
+                    <strong class="text-sky-300">Specialist:</strong> Gets +$100 dividend if *any* player hits Reward tiles.
+                </div>
+            </div>
+
+            <!-- PLAYER 4 HUD -->
+            <div id="player4Hud" class="cyber-panel rounded-xl p-3.5 flex flex-col gap-2 transition-all duration-300 border-l-4 border-l-rose-500 opacity-30 scale-95">
+                <div class="flex justify-between items-center border-b border-rose-500/10 pb-2">
+                    <span class="text-sm font-black font-['Orbitron'] text-rose-400">P4: REWARD HUNTER</span>
+                    <span id="p4Balance" class="text-lg font-extrabold text-white font-mono">$1500</span>
+                </div>
+                <div class="h-16 overflow-y-auto pr-1">
+                    <span class="text-[9px] uppercase tracking-wider text-slate-500 block mb-1">Deeds Vault:</span>
+                    <div id="p4Properties" class="flex flex-wrap gap-1"></div>
+                </div>
+                <div class="text-[10px] text-slate-400 bg-rose-950/10 p-1.5 rounded border border-rose-500/10">
+                    <strong class="text-rose-300">Specialist:</strong> Recover double cash ($400) when crossing START.
+                </div>
+            </div>
+
+            <!-- SPECIALIST RULES LOG -->
+            <div class="cyber-panel rounded-xl p-3 flex flex-col gap-2 border-l-4 border-l-purple-500">
+                <div class="flex items-center gap-2 border-b border-purple-500/10 pb-1.5">
+                    <i class="fa-solid fa-address-card text-purple-400 text-xs"></i>
+                    <span class="text-xs font-black tracking-widest text-purple-400 font-['Orbitron']">SPECIALIST ROLES</span>
+                </div>
+                <div class="space-y-2 text-[10.5px] leading-relaxed text-slate-400">
+                    <div>
+                        <strong class="text-emerald-400 font-semibold font-['Orbitron']">P1: MERCHANT</strong>
+                        <p class="text-[9.5px] text-slate-500 pl-3">Earns a <span class="text-emerald-300">+$50</span> cash rebate back into bank balance on any purchased property.</p>
+                    </div>
+                    <div>
+                        <strong class="text-sky-400 font-semibold font-['Orbitron']">P2: INVESTOR</strong>
+                        <p class="text-[9.5px] text-slate-500 pl-3">Collects a <span class="text-sky-300">+$100</span> passive dividend from system backup whenever *any* player lands on Reward spaces.</p>
+                    </div>
+                    <div>
+                        <strong class="text-fuchsia-400 font-semibold font-['Orbitron']">P3: FREQUENT FLYER</strong>
+                        <p class="text-[9.5px] text-slate-500 pl-3">Secures flight passes from airport runways for a discounted fee of only <span class="text-fuchsia-300">$50</span> to warp anywhere.</p>
+                    </div>
+                    <div>
+                        <strong class="text-rose-400 font-semibold font-['Orbitron']">P4: REWARD HUNTER</strong>
+                        <p class="text-[9.5px] text-slate-500 pl-3">Triggers automated override code to recover double cash (<span class="text-rose-300">$400</span> instead of $200) when crossing START.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- CUSTOM MODAL SYSTEM -->
+    <div id="customModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center z-50 hidden transition-all duration-300">
+        <div class="cyber-panel rounded-2xl p-6 max-w-md w-full mx-4 border border-cyan-500/40 relative active-glow">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="flex items-center gap-4 mb-4">
+                <div id="modalIconContainer" class="w-12 h-12 rounded-lg bg-cyan-950/40 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-2xl">
+                    <i class="fa-solid fa-circle-info"></i>
+                </div>
+                <div>
+                    <h3 id="modalTitle" class="text-lg font-black tracking-widest font-['Orbitron'] text-cyan-400 uppercase">SYSTEM DEEPLINK</h3>
+                    <p class="text-[10px] tracking-wider text-slate-500 uppercase">ATM Secure Protocol Prompt</p>
+                </div>
+            </div>
+            <div id="modalBody" class="text-sm text-slate-300 leading-relaxed mb-6 font-medium">
+                System communication active.
+            </div>
+            <div id="modalActionBtnContainer" class="flex justify-end gap-3 flex-wrap">
+                <!-- Action buttons injected programmatically -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. BOARD DATABASE: 36 CORES & TILES clockwise
+        const BOARD_TILES = [
+            { id: 0, name: "START / GO", type: "go", color: "#22c55e" },
+            { id: 1, name: "Alperton Gate", type: "property", group: "grey", price: 100, rent: [10, 30, 80, 180, 350], level: 1, owner: null },
+            { id: 2, name: "Mystery Card", type: "mystery" },
+            { id: 3, name: "Bow Street", type: "property", group: "grey", price: 120, rent: [15, 40, 95, 200, 400], level: 1, owner: null },
+            { id: 4, name: "Electronic Reward", type: "reward" },
+            { id: 5, name: "South Flight Runway", type: "flight" },
+            { id: 6, name: "Pentonville Road", type: "property", group: "cyan", price: 140, rent: [20, 50, 110, 240, 480], level: 1, owner: null },
+            { id: 7, name: "Mystery Card", type: "mystery" },
+            { id: 8, name: "Euston Road", type: "property", group: "cyan", price: 160, rent: [25, 60, 130, 280, 550], level: 1, owner: null },
+            
+            { id: 9, name: "FLIGHT HUB", type: "corner_flight" },
+            { id: 10, name: "Whitehall", type: "property", group: "pink", price: 180, rent: [30, 75, 160, 320, 620], level: 1, owner: null },
+            { id: 11, name: "Northumberland", type: "property", group: "pink", price: 200, rent: [35, 85, 180, 360, 700], level: 1, owner: null },
+            { id: 12, name: "Electronic Reward", type: "reward" },
+            { id: 13, name: "Bow Street Center", type: "property", group: "orange", price: 220, rent: [40, 100, 210, 420, 800], level: 1, owner: null },
+            { id: 14, name: "West Flight Runway", type: "flight" },
+            { id: 15, name: "Marlborough Street", type: "property", group: "orange", price: 240, rent: [45, 110, 230, 460, 880], level: 1, owner: null },
+            { id: 16, name: "Mystery Card", type: "mystery" },
+            { id: 17, name: "New York Ave", type: "property", group: "orange", price: 250, rent: [50, 120, 250, 500, 950], level: 1, owner: null },
+            
+            { id: 18, name: "JUST VISITING / JAIL", type: "jail", color: "#ef4444" },
+            { id: 19, name: "Strand", type: "property", group: "red", price: 260, rent: [55, 135, 280, 550, 1050], level: 1, owner: null },
+            { id: 20, name: "Mystery Card", type: "mystery" },
+            { id: 21, name: "Fleet Street", type: "property", group: "red", price: 280, rent: [60, 150, 310, 600, 1150], level: 1, owner: null },
+            { id: 22, name: "Trafalgar Square", type: "property", group: "red", price: 300, rent: [65, 165, 340, 660, 1250], level: 1, owner: null },
+            { id: 23, name: "North Flight Runway", type: "flight" },
+            { id: 24, name: "Leicester Square", type: "property", group: "yellow", price: 320, rent: [70, 180, 370, 720, 1350], level: 1, owner: null },
+            { id: 25, name: "Electronic Reward", type: "reward" },
+            { id: 26, name: "Piccadilly", type: "property", group: "yellow", price: 340, rent: [75, 195, 400, 780, 1450], level: 1, owner: null },
+            
+            { id: 27, name: "GO TO JAIL", type: "gotojail" },
+            { id: 28, name: "Regent Street", type: "property", group: "green", price: 360, rent: [80, 210, 430, 840, 1550], level: 1, owner: null },
+            { id: 29, name: "Oxford Street", type: "property", group: "green", price: 380, rent: [85, 225, 460, 900, 1650], level: 1, owner: null },
+            { id: 30, name: "Mystery Card", type: "mystery" },
+            { id: 31, name: "Bond Street", type: "property", group: "green", price: 400, rent: [90, 240, 500, 960, 1750], level: 1, owner: null },
+            { id: 32, name: "East Flight Runway", type: "flight" },
+            { id: 33, name: "Park Lane", type: "property", group: "blue", price: 420, rent: [100, 275, 570, 1100, 1950], level: 1, owner: null },
+            { id: 34, name: "Mystery Card", type: "mystery" },
+            { id: 35, name: "Mayfair", type: "property", group: "blue", price: 450, rent: [120, 320, 650, 1250, 2200], level: 1, owner: null }
+        ];
+
+        // Hex theme groups
+        const COLOR_MAP = {
+            grey: "#4b5563",
+            cyan: "#06b6d4",
+            pink: "#ec4899",
+            orange: "#f97316",
+            red: "#ef4444",
+            yellow: "#eab308",
+            green: "#22c55e",
+            blue: "#3b82f6"
+        };
+    </script>
+
+    <script>
+        // 50 UNIQUE MYSTERY CARDS WITH IMMUTABLE PARSING LOGIC
+        const MYSTERY_DECK = [
+            { text: "Cyber dividend payout. Tech portfolio surge credits you with $200.", amount: 200, effect: "gain" },
+            { text: "Server system glitch. Automated card correction fee debits $100.", amount: -100, effect: "loss" },
+            { text: "Blockchain investment royalty. Ledger verified. Collect $150.", amount: 150, effect: "gain" },
+            { text: "Autonomous transport violation. City tracking grid logs code 43. Pay $80.", amount: -80, effect: "loss" },
+            { text: "Venture capitalist grants permission. High priority funding yields $300.", amount: 300, effect: "gain" },
+            { text: "Ransomware recovery premium. Firewall failed. Pay $150.", amount: -150, effect: "loss" },
+            { text: "AI training feedback contract. Data broker deposits $120.", amount: 120, effect: "gain" },
+            { text: "Overclocked power surge penalty. Smart grid reports overage. Pay $70.", amount: -70, effect: "loss" },
+            { text: "Cloud storage dividend refund. Excess space sold. Collect $100.", amount: 100, effect: "gain" },
+            { text: "Satellite array realignment tariff. Global network charge debits $110.", amount: -110, effect: "loss" },
+            { text: "Defi liquidity yield split. Smart contract registers profit. Collect $180.", amount: 180, effect: "gain" },
+            { text: "Bug bounty security execution. White-hat audit successful. Collect $250.", amount: 250, effect: "gain" },
+            { text: "Carbon offset tax adjustment. Eco-payout authorized. Collect $90.", amount: 90, effect: "gain" },
+            { text: "Spam firewall upgrade. Anti-bot software subscription. Pay $60.", amount: -60, effect: "loss" },
+            { text: "Quantum processor licensing split. Tech core payout yields $220.", amount: 220, effect: "gain" },
+            { text: "Web domain auction closure. High-value address liquidated. Collect $140.", amount: 140, effect: "gain" },
+            { text: "Smart contract deployment error. Gas estimation failure. Pay $95.", amount: -95, effect: "loss" },
+            { text: "Virtual real estate flip. Metaverse coordinates sold. Collect $210.", amount: 210, effect: "gain" },
+            { text: "Hardware component shortage penalty. GPU logistics offset. Pay $130.", amount: -130, effect: "loss" },
+            { text: "Silicon Valley incubator grant. Direct seed phase funded. Collect $280.", amount: 280, effect: "gain" },
+            { text: "Automated trading arbitrage success. Micro-pips payout. Collect $115.", amount: 115, effect: "gain" },
+            { text: "Satellite broadband connection fee. Remote network access. Pay $50.", amount: -50, effect: "loss" },
+            { text: "E-Waste green recycling bonus. Safe hardware removal rewards you with $85.", amount: 85, effect: "gain" },
+            { text: "Telecom data limit overage. Unrestricted fiber access rate. Pay $75.", amount: -75, effect: "loss" },
+            { text: "Cryptographic key vault retrieval. Encrypted wallet decrypted. Collect $160.", amount: 160, effect: "gain" },
+            { text: "Smart building insulation dividend. Energy conservation credit. Collect $105.", amount: 105, effect: "gain" },
+            { text: "Micro-mobility scooter franchise profit. Local transit split. Collect $130.", amount: 130, effect: "gain" },
+            { text: "NFT marketplace licensing fee. Digital canvas royalty drops $90.", amount: 90, effect: "gain" },
+            { text: "Automated legal registry filing. Corporate optimization tariff. Pay $115.", amount: -115, effect: "loss" },
+            { text: "Cloud computing infrastructure grant. Data center sponsorship. Collect $175.", amount: 175, effect: "gain" },
+            { text: "Dark web cyber unit extraction. System safety operation. Pay $140.", amount: -140, effect: "loss" },
+            { text: "Autonomous drone delivery voucher. Drone corridor savings. Collect $65.", amount: 65, effect: "gain" },
+            { text: "AI-generated design license sweep. Digital layout asset sale. Collect $125.", amount: 125, effect: "gain" },
+            { text: "Database query optimization service. Local indexing contract. Collect $95.", amount: 95, effect: "gain" },
+            { text: "Internet exchange gateway maintenance. Routing node fee. Pay $85.", amount: -85, effect: "loss" },
+            { text: "Biomedical tech breakthrough. Genetic database deposit. Collect $230.", amount: 230, effect: "gain" },
+            { text: "Synthetic diamond research award. Industrial lab split. Collect $195.", amount: 195, effect: "gain" },
+            { text: "Algorithmic stability audit fee. Compliance validation scan. Pay $100.", amount: -100, effect: "loss" },
+            { text: "AR glass manufacturing royalty. Optical engine output. Collect $150.", amount: 150, effect: "gain" },
+            { text: "Holographic streaming platform split. Virtual ticket sales. Collect $145.", amount: 145, effect: "gain" },
+            { text: "Robotic assembly line calibration error. Factory loop diagnostic. Pay $120.", amount: -120, effect: "loss" },
+            { text: "Bio-metric lock verification charge. Retinal scan upgrade. Pay $40.", amount: -40, effect: "loss" },
+            { text: "Sub-orbital flight upgrade. Fast transit path processing. Pay $110.", amount: -110, effect: "loss" },
+            { text: "Autonomous shipping port dividend. Automated logistics payout. Collect $185.", amount: 185, effect: "gain" },
+            { text: "Renewable energy wind farm coupon. Grid offset split. Collect $135.", amount: 135, effect: "gain" },
+            { text: "Data broker privacy class action. Settlement compensation. Collect $70.", amount: 70, effect: "gain" },
+            { text: "Smart irrigation optimization charge. Urban agricultural utility. Pay $55.", amount: -55, effect: "loss" },
+            { text: "Clean tech tax holiday extension. Government policy rebate. Collect $150.", amount: 150, effect: "gain" },
+            { text: "Micro-satellite launch insurance. High-risk flight protection. Pay $125.", amount: -125, effect: "loss" },
+            { text: "Telemedicine service licensing profit. Digital health split. Collect $165.", amount: 165, effect: "gain" }
+        ];
+    </script>
+
+    <script>
+        // --- SYNTHESIZED WEB AUDIO ENGINE ---
+        let audioCtx = null;
+        let audioEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const btn = document.getElementById("soundToggle");
+            if (audioEnabled) {
+                btn.innerHTML = `<i id="soundIcon" class="fa-solid fa-volume-high"></i> <span>AUDIO ON</span>`;
+                btn.className = "px-3 py-1 rounded border border-cyan-500/30 bg-cyan-950/20 text-cyan-400 text-xs flex items-center gap-2 hover:bg-cyan-500/10 transition-all";
+                logSystem("Audio transmission channel activated.");
+                sfxBleep();
+            } else {
+                btn.innerHTML = `<i id="soundIcon" class="fa-solid fa-volume-xmark"></i> <span>MUTED</span>`;
+                btn.className = "px-3 py-1 rounded border border-slate-700 bg-slate-900/30 text-slate-500 text-xs flex items-center gap-2 hover:bg-slate-500/10 transition-all";
+                logSystem("Audio transmission muted by operator.");
+            }
+        }
+
+        function playSynthSound(freq, type, duration, vol) {
+            if (!audioEnabled) return;
+            try {
+                initAudio();
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = type || 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(vol || 0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.warn("Audio context restricted or unsupported in this agent environment:", e);
+            }
+        }
+
+        function sfxBleep() {
+            playSynthSound(580, 'sine', 0.08, 0.06);
+        }
+        function sfxSuccess() {
+            playSynthSound(523.25, 'triangle', 0.15, 0.08);
+            setTimeout(() => playSynthSound(659.25, 'triangle', 0.15, 0.08), 90);
+            setTimeout(() => playSynthSound(783.99, 'triangle', 0.28, 0.08), 180);
+        }
+        function sfxDecline() {
+            playSynthSound(220, 'sawtooth', 0.2, 0.06);
+            setTimeout(() => playSynthSound(147, 'sawtooth', 0.3, 0.08), 130);
+        }
+        function sfxUpgrade() {
+            playSynthSound(587.33, 'sine', 0.1, 0.06);
+            setTimeout(() => playSynthSound(880, 'sine', 0.2, 0.08), 100);
+        }
+        function sfxRent() {
+            playSynthSound(349.23, 'sine', 0.12, 0.06);
+            setTimeout(() => playSynthSound(293.66, 'sine', 0.15, 0.06), 110);
+        }
+    </script>
+
+    <script>
+        // Game State Core
+        let playerCount = 4;
+        let players = [];
+        let currentPlayerIndex = 0;
+        let selectedTileIndex = 0;
+        let diceValue = 0;
+        let isMoving = false;
+        let moveQueue = [];
+        let activeDebt = null; // Holds active rent context before liquidation complete
+
+        // Specialty structures
+        const SPECIALISTS = [
+            { name: "Merchant", class: "Merchant", color: "#10b981", hud: "player1Hud" },
+            { name: "Investor", class: "Investor", color: "#0ea5e9", hud: "player2Hud" },
+            { name: "Frequent Flyer", class: "Frequent Flyer", color: "#d946ef", hud: "player3Hud" },
+            { name: "Reward Hunter", class: "Reward Hunter", color: "#f43f5e", hud: "player4Hud" }
+        ];
+
+        let canvas, ctx;
+        const cornerSizePercent = 0.14; 
+        const columnsPerSide = 8;       
+
+        window.addEventListener('load', () => {
+            canvas = document.getElementById("gameBoardCanvas");
+            ctx = canvas.getContext("2d");
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            drawBoard();
+            
+            setInterval(() => {
+                const now = new Date();
+                document.getElementById("systemLiveClock").innerText = now.toTimeString().split(' ')[0];
+            }, 1000);
+        });
+
+        function resizeCanvas() {
+            if (!canvas) return;
+            const size = canvas.parentElement.clientWidth;
+            canvas.width = size;
+            canvas.height = size;
+            drawBoard();
+        }
+
+        // 2. RENDER ENGINE: 36 SPACE BOARD
+        function drawBoard() {
+            if (!canvas || !ctx) return;
+            const w = canvas.width;
+            const h = canvas.height;
+
+            ctx.fillStyle = "#0c0a1c";
+            ctx.fillRect(0, 0, w, h);
+
+            for (let i = 0; i < 36; i++) {
+                drawTile(i, w, h);
+            }
+
+            ctx.strokeStyle = "rgba(0, 242, 254, 0.15)";
+            ctx.lineWidth = 2;
+            const innerStart = w * cornerSizePercent;
+            const innerEnd = w * (1 - cornerSizePercent);
+            ctx.strokeRect(innerStart, innerStart, innerEnd - innerStart, innerEnd - innerStart);
+
+            players.forEach((p, idx) => {
+                drawPlayerToken(idx, w, h);
+            });
+        }
+
+        function getSpaceCoordinates(index, width, height) {
+            const cornerSize = width * cornerSizePercent;
+            const stepWidth = (width - 2 * cornerSize) / columnsPerSide;
+
+            if (index >= 0 && index <= 9) {
+                if (index === 0) return { x: width - cornerSize/2, y: height - cornerSize/2, w: cornerSize, h: cornerSize, type: 'corner' };
+                if (index === 9) return { x: cornerSize/2, y: height - cornerSize/2, w: cornerSize, h: cornerSize, type: 'corner' };
+                return { x: width - (cornerSize + (index - 0.5) * stepWidth), y: height - cornerSize/2, w: stepWidth, h: cornerSize, type: 'bottom' };
+            } 
+            else if (index > 9 && index <= 18) {
+                const sideIdx = index - 9;
+                if (index === 18) return { x: cornerSize/2, y: cornerSize/2, w: cornerSize, h: cornerSize, type: 'corner' };
+                return { x: cornerSize/2, y: height - (cornerSize + (sideIdx - 0.5) * stepWidth), w: cornerSize, h: stepWidth, type: 'left' };
+            } 
+            else if (index > 18 && index <= 27) {
+                const sideIdx = index - 18;
+                if (index === 27) return { x: width - cornerSize/2, y: cornerSize/2, w: cornerSize, h: cornerSize, type: 'corner' };
+                return { x: cornerSize + (sideIdx - 0.5) * stepWidth, y: cornerSize/2, w: stepWidth, h: cornerSize, type: 'top' };
+            } 
+            else {
+                const sideIdx = index - 27;
+                return { x: width - cornerSize/2, y: cornerSize + (sideIdx - 0.5) * stepWidth, w: cornerSize, h: stepWidth, type: 'right' };
+            }
+        }
+
+        function drawTile(index, w, h) {
+            const tile = BOARD_TILES[index];
+            const coord = getSpaceCoordinates(index, w, h);
+            
+            ctx.save();
+
+            if (index === selectedTileIndex) {
+                ctx.shadowColor = "#00f2fe";
+                ctx.shadowBlur = 15;
+                ctx.fillStyle = "rgba(0, 242, 254, 0.25)";
+            } else {
+                ctx.fillStyle = "rgba(15, 23, 42, 0.7)";
+            }
+            
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+            ctx.lineWidth = 1.5;
+            ctx.fillRect(coord.x - coord.w/2, coord.y - coord.h/2, coord.w, coord.h);
+            ctx.strokeRect(coord.x - coord.w/2, coord.y - coord.h/2, coord.w, coord.h);
+
+            if (tile.type === "property") {
+                ctx.fillStyle = COLOR_MAP[tile.group];
+                if (coord.type === 'bottom') {
+                    ctx.fillRect(coord.x - coord.w/2, coord.y - coord.h/2, coord.w, coord.h * 0.22);
+                } else if (coord.type === 'top') {
+                    ctx.fillRect(coord.x - coord.w/2, coord.y + coord.h/2 - coord.h * 0.22, coord.w, coord.h * 0.22);
+                } else if (coord.type === 'left') {
+                    ctx.fillRect(coord.x + coord.w/2 - coord.w * 0.22, coord.y - coord.h/2, coord.w * 0.22, coord.h);
+                } else if (coord.type === 'right') {
+                    ctx.fillRect(coord.x - coord.w/2, coord.y - coord.h/2, coord.w * 0.22, coord.h);
+                }
+
+                if (tile.owner !== null) {
+                    const ownerColor = players[tile.owner].color;
+                    ctx.strokeStyle = ownerColor;
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeRect(coord.x - coord.w/2 + 2, coord.y - coord.h/2 + 2, coord.w - 4, coord.h - 4);
+
+                    // Upgrade levels
+                    ctx.fillStyle = "#ffffff";
+                    for(let l = 0; l < tile.level; l++) {
+                        ctx.beginPath();
+                        ctx.arc(coord.x - coord.w/2 + 8 + (l * 5), coord.y + coord.h/2 - 8, 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            if (tile.type === "go") {
+                ctx.fillStyle = "#16a34a";
+                ctx.fillRect(coord.x - coord.w/2, coord.y - coord.h/2, coord.w, coord.h);
+            } else if (tile.type === "flight" || tile.type === "corner_flight") {
+                ctx.fillStyle = "rgba(162, 28, 175, 0.25)";
+                ctx.fillRect(coord.x - coord.w/2, coord.y - coord.h/2, coord.w, coord.h);
+            } else if (tile.type === "reward") {
+                ctx.fillStyle = "rgba(234, 179, 8, 0.15)";
+                ctx.fillRect(coord.x - coord.w/2, coord.y - coord.h/2, coord.w, coord.h);
+            }
+
+            ctx.fillStyle = "#f3f4f6";
+            ctx.font = "800 8px 'Orbitron'";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            let displayText = tile.name;
+            if (displayText.length > 12) displayText = displayText.substring(0, 10) + "..";
+            ctx.fillText(displayText, coord.x, coord.y);
+
+            if (tile.type === "property") {
+                ctx.fillStyle = "#00f2fe";
+                ctx.font = "bold 8px 'Rajdhani'";
+                ctx.fillText(`$${tile.price}`, coord.x, coord.y + 11);
+            }
+
+            ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+            if (tile.type === "flight") ctx.fillText("✈", coord.x, coord.y - 11);
+            if (tile.type === "mystery") ctx.fillText("?", coord.x, coord.y - 11);
+            if (tile.type === "reward") ctx.fillText("⚙", coord.x, coord.y - 11);
+
+            ctx.restore();
+        }
+
+        function getPlayerOffset(playerIndex, tileW, tileH) {
+            let offset = { x: 0, y: 0 };
+            if (playerCount === 2) {
+                if (playerIndex === 0) {
+                    offset.x = -tileW * 0.25;
+                    offset.y = tileH * 0.25;
+                } else if (playerIndex === 1) {
+                    offset.x = tileW * 0.25;
+                    offset.y = -tileH * 0.25;
+                }
+            } else if (playerCount === 3) {
+                if (playerIndex === 0) {
+                    offset.x = -tileW * 0.25;
+                    offset.y = tileH * 0.25;
+                } else if (playerIndex === 1) {
+                    offset.x = tileW * 0.25;
+                    offset.y = tileH * 0.25;
+                } else if (playerIndex === 2) {
+                    offset.x = 0;
+                    offset.y = -tileH * 0.25;
+                }
+            } else { // 4 Players offset layout
+                if (playerIndex === 0) {
+                    offset.x = -tileW * 0.25;
+                    offset.y = -tileH * 0.25;
+                } else if (playerIndex === 1) {
+                    offset.x = tileW * 0.25;
+                    offset.y = -tileH * 0.25;
+                } else if (playerIndex === 2) {
+                    offset.x = -tileW * 0.25;
+                    offset.y = tileH * 0.25;
+                } else if (playerIndex === 3) {
+                    offset.x = tileW * 0.25;
+                    offset.y = tileH * 0.25;
+                }
+            }
+            return offset;
+        }
+
+        function drawPlayerToken(pIdx, w, h) {
+            const player = players[pIdx];
+            if (!player) return;
+            const coord = getSpaceCoordinates(player.currentSpace, w, h);
+            const offsets = getPlayerOffset(pIdx, coord.w, coord.h);
+
+            const renderX = coord.x + offsets.x;
+            const renderY = coord.y + offsets.y;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(renderX, renderY, 7, 0, Math.PI * 2);
+            ctx.fillStyle = player.color;
+            ctx.shadowColor = player.color;
+            ctx.shadowBlur = 8;
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(renderX, renderY, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Click handler inside Board
+        window.addEventListener('click', (e) => {
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.clientX - rect.left;
+            const clientY = e.clientY - rect.top;
+
+            // Safe boundary check
+            if (clientX < 0 || clientX > rect.width || clientY < 0 || clientY > rect.height) return;
+
+            const x = (clientX / rect.width) * canvas.width;
+            const y = (clientY / rect.height) * canvas.height;
+
+            for (let i = 0; i < 36; i++) {
+                const coord = getSpaceCoordinates(i, canvas.width, canvas.height);
+                if (x >= coord.x - coord.w/2 && x <= coord.x + coord.w/2 &&
+                    y >= coord.y - coord.h/2 && y <= coord.y + coord.h/2) {
+                    
+                    selectedTileIndex = i;
+                    sfxBleep();
+                    inspectTile(i);
+                    drawBoard();
+                    break;
+                }
+            }
+        });
+
+        function inspectTile(idx) {
+            const tile = BOARD_TILES[idx];
+            const content = document.getElementById("inspectorContent");
+            if (!content) return;
+            
+            if (tile.type === "property") {
+                const ownerText = tile.owner !== null ? `Owned by <span class="font-bold" style="color:${players[tile.owner].color}">${players[tile.owner].name}</span>` : "Unowned";
+                content.innerHTML = `
+                    <div class="border-l-4 p-2 rounded bg-slate-900 border-[${COLOR_MAP[tile.group]}]">
+                        <h4 class="text-xs font-bold tracking-wider uppercase font-['Orbitron']" style="color:${COLOR_MAP[tile.group]}">${tile.name}</h4>
+                        <p class="text-[11px] mt-1">Cost: <span class="text-cyan-400 font-bold">$${tile.price}</span> | Level: ${tile.level}</p>
+                        <p class="text-[10px] text-slate-400 mt-1">${ownerText}</p>
+                        <div class="grid grid-cols-5 gap-1 text-center font-mono text-[8px] mt-2">
+                            <div class="p-1 rounded ${tile.level === 1 ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : 'bg-slate-950 text-slate-500'}">L1: $${tile.rent[0]}</div>
+                            <div class="p-1 rounded ${tile.level === 2 ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : 'bg-slate-950 text-slate-500'}">L2: $${tile.rent[1]}</div>
+                            <div class="p-1 rounded ${tile.level === 3 ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : 'bg-slate-950 text-slate-500'}">L3: $${tile.rent[2]}</div>
+                            <div class="p-1 rounded ${tile.level === 4 ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : 'bg-slate-950 text-slate-500'}">L4: $${tile.rent[3]}</div>
+                            <div class="p-1 rounded ${tile.level === 5 ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : 'bg-slate-950 text-slate-500'}">L5: $${tile.rent[4]}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                content.innerHTML = `
+                    <div class="p-2 rounded bg-slate-900 border border-slate-800 text-[11px]">
+                        <h4 class="font-bold text-slate-300 font-['Orbitron']">${tile.name}</h4>
+                        <p class="mt-1 text-slate-400 leading-relaxed capitalize">${tile.type.replace('_', ' ')} sector active.</p>
+                    </div>
+                `;
+            }
+        }
+    </script>
+
+    <script>
+        // 3. RUNTIME SETUPS
+        function setPlayerCount(num) {
+            playerCount = num;
+            sfxBleep();
+            
+            for(let i = 2; i <= 4; i++) {
+                const btn = document.getElementById(`btnPlayers${i}`);
+                if (btn) {
+                    if (i === num) {
+                        btn.className = "py-1.5 rounded border border-cyan-500/40 bg-cyan-950/30 text-cyan-300 font-bold font-['Orbitron'] text-xs transition-all active-glow";
+                    } else {
+                        btn.className = "py-1.5 rounded border border-slate-700 bg-slate-900/30 text-slate-400 font-bold font-['Orbitron'] text-xs transition-all";
+                    }
+                }
+            }
+            logSystem(`System setup configuration set to: ${num} specialists.`);
+        }
+
+        function startGame() {
+            players = [];
+            
+            // Reset player dashboards to inactive state by default
+            for (let i = 1; i <= 4; i++) {
+                const hud = document.getElementById(`player${i}Hud`);
+                if (hud) {
+                    hud.classList.add("opacity-30", "scale-95");
+                }
+            }
+
+            for (let i = 1; i <= playerCount; i++) {
+                const role = SPECIALISTS[i-1];
+                players.push({
+                    id: i,
+                    name: `P${i}: ${role.name}`,
+                    role: role.class,
+                    color: role.color,
+                    balance: 1500,
+                    currentSpace: 0,
+                    inJail: false,
+                    hudId: role.hud
+                });
+                
+                const hud = document.getElementById(role.hud);
+                if (hud) {
+                    hud.classList.remove("opacity-30", "scale-95");
+                }
+            }
+
+            currentPlayerIndex = 0;
+            sfxSuccess();
+            
+            document.getElementById("setupView").classList.add("hidden");
+            document.getElementById("gameplayControls").classList.remove("hidden");
+
+            logSystem(`Central processing unit initialized for ${playerCount} specialists.`);
+            updateGameUI();
+            drawBoard();
+        }
+
+        function updatePlayerHUDDeeds() {
+            for (let i = 1; i <= 4; i++) {
+                const container = document.getElementById(`p${i}Properties`);
+                if (container) container.innerHTML = '';
+            }
+
+            BOARD_TILES.forEach(tile => {
+                if (tile.type === "property" && tile.owner !== null) {
+                    const pIdx = tile.owner;
+                    const container = document.getElementById(`p${pIdx + 1}Properties`);
+                    if (container) {
+                        const badge = document.createElement("span");
+                        badge.className = "text-[8px] px-1 py-0.5 rounded text-white font-bold tracking-wider uppercase";
+                        badge.style.backgroundColor = COLOR_MAP[tile.group];
+                        badge.innerText = `${tile.name.substring(0, 8)} (L${tile.level})`;
+                        container.appendChild(badge);
+                    }
+                }
+            });
+        }
+
+        function updateGameUI() {
+            const player = players[currentPlayerIndex];
+            if (!player) return;
+
+            const banner = document.getElementById("currentPlayerBanner");
+            if (banner) {
+                banner.innerText = player.name;
+                banner.style.color = player.color;
+            }
+
+            // Update balance figures
+            players.forEach((p, idx) => {
+                const balEl = document.getElementById(`p${idx + 1}Balance`);
+                if (balEl) balEl.innerText = `$${p.balance}`;
+                
+                // Highlight active player card
+                const hud = document.getElementById(p.hudId);
+                if (hud) {
+                    // Remove both possibilities to clean state
+                    hud.classList.remove("active-glow", "ring-2", "ring-cyan-500/30", "border-l-slate-800");
+                    if (idx === currentPlayerIndex) {
+                        hud.classList.add("active-glow", "ring-2", "ring-cyan-500/30");
+                    }
+                }
+            });
+
+            updatePlayerHUDDeeds();
+            selectedTileIndex = player.currentSpace;
+            inspectTile(player.currentSpace);
+            updateAtmStatus();
+        }
+
+        function updateAtmStatus() {
+            const player = players[currentPlayerIndex];
+            const activeTile = BOARD_TILES[player.currentSpace];
+            const term = document.getElementById("atmConsoleDisplay");
+            if (!term) return;
+
+            if (activeTile.type === "property") {
+                if (activeTile.owner === null) {
+                    term.innerText = `Landed on unowned ${activeTile.name}. Buy or Pass prompt triggered.`;
+                } else if (activeTile.owner === currentPlayerIndex) {
+                    term.innerText = `Landed on own property. Automated level-up protocols evaluated.`;
+                } else {
+                    term.innerText = `Liability detected: Owe rent to P${activeTile.owner + 1} on ${activeTile.name}.`;
+                }
+            } else if (activeTile.type === "reward") {
+                term.innerText = `Electronic reward terminal scanned. Depositing bonus funds...`;
+            } else {
+                term.innerText = `System online. Ready to scan dice.`;
+            }
+        }
+    </script>
+
+    <script>
+        // 4. AUTOMATED MATCH ENGINE
+        function rollDice() {
+            if (isMoving) return;
+            sfxBleep();
+
+            const roll1 = Math.floor(Math.random() * 6) + 1;
+            const roll2 = Math.floor(Math.random() * 6) + 1;
+            diceValue = roll1 + roll2;
+
+            const display = document.getElementById("boardDiceDisplay");
+            if (display) display.innerText = `${roll1} + ${roll2} = ${diceValue}`;
+            
+            const sub = document.getElementById("boardSubStatus");
+            if (sub) sub.innerText = `PROCESSING TRANSIT...`;
+            
+            logSystem(`${players[currentPlayerIndex].name} scanned dice output of ${diceValue}.`);
+
+            moveQueue = [];
+            const p = players[currentPlayerIndex];
+            for (let i = 1; i <= diceValue; i++) {
+                moveQueue.push((p.currentSpace + i) % 36);
+            }
+
+            animateMovement();
+        }
+
+        function animateMovement() {
+            if (moveQueue.length === 0) {
+                isMoving = false;
+                evaluateSpaceLanding();
+                return;
+            }
+
+            isMoving = true;
+            const nextSpace = moveQueue.shift();
+            players[currentPlayerIndex].currentSpace = nextSpace;
+            
+            if (nextSpace === 0) {
+                triggerPassedGoAllowance();
+            }
+
+            playSynthSound(450 + (nextSpace * 12), 'sine', 0.08, 0.04);
+            drawBoard();
+            updateGameUI();
+
+            setTimeout(animateMovement, 130);
+        }
+
+        function triggerPassedGoAllowance() {
+            const player = players[currentPlayerIndex];
+            const bonus = player.role === "Reward Hunter" ? 400 : 200;
+            player.balance += bonus;
+            logSystem(`Passed START. specialist allowance of $${bonus} directly credited.`);
+            sfxSuccess();
+        }
+
+        // Automated Landing Decider
+        function evaluateSpaceLanding() {
+            const player = players[currentPlayerIndex];
+            const tile = BOARD_TILES[player.currentSpace];
+            
+            const sub = document.getElementById("boardSubStatus");
+            if (sub) sub.innerText = `Landed: ${tile.name}`;
+
+            if (tile.type === "gotojail") {
+                player.currentSpace = 18; // Jail coordinate index
+                showCustomModal("DEPORTED TO HOLDING CORE", "Security perimeter breach detected. Moved to Holding Core Core.", "fa-handcuffs", [
+                    { text: "CLOSE LINK", callback: () => setTimeout(endTurn, 400) }
+                ]);
+                logSystem(`${player.name} deported to holding core.`);
+                sfxDecline();
+                drawBoard();
+                updateGameUI();
+            } 
+            else if (tile.type === "mystery") {
+                triggerMysteryAutomation();
+            } 
+            else if (tile.type === "reward") {
+                triggerRewardAutomation();
+            }
+            else if (tile.type === "flight") {
+                triggerFlightAutomation();
+            }
+            else if (tile.type === "property") {
+                if (tile.owner === null) {
+                    showCustomModal(
+                        "ACQUIRE DEED PROPERTY?",
+                        `Acquire permanent deed ownership of ${tile.name} for $${tile.price}?`,
+                        "fa-cart-shopping",
+                        [
+                            {
+                                text: "ACQUIRE ($" + tile.price + ")",
+                                callback: () => {
+                                    buySelectedProperty(player, tile);
+                                }
+                            },
+                            {
+                                text: "PASS PROTOCOL",
+                                callback: () => {
+                                    logSystem(`${player.name} passed up the opportunity to buy ${tile.name}.`);
+                                    setTimeout(endTurn, 400);
+                                }
+                            }
+                        ]
+                    );
+                } else if (tile.owner === currentPlayerIndex) {
+                    // Land on own tile -> Level up automatically
+                    if (tile.level < 5) {
+                        tile.level += 1;
+                        logSystem(`${player.name} upgraded own space ${tile.name} to Level ${tile.level}.`);
+                        sfxUpgrade();
+                        updateGameUI();
+                        showCustomModal("DEED AUTOMATED UPGRADE", `Landed on your own property coordinates! Upgraded ${tile.name} to level ${tile.level}.`, "fa-arrow-trend-up", [
+                            { text: "OK", callback: () => setTimeout(endTurn, 400) }
+                        ]);
+                    } else {
+                        logSystem(`${player.name} space ${tile.name} is already at maximum level.`);
+                        setTimeout(endTurn, 800);
+                    }
+                } else {
+                    const currentRent = tile.rent[tile.level - 1];
+                    triggerRentAutomation(player, tile, currentRent);
+                }
+            } else {
+                // Safe lands (GO, Visiting jail, flight corners) -> Pass turn automatically
+                setTimeout(endTurn, 1000);
+            }
+        }
+
+        function buySelectedProperty(player, tile) {
+            if (player.balance < tile.price) {
+                showCustomModal("ACQUISITION REJECTED", "Atm balance registers insufficient credit limits.", "fa-ban", [
+                    { text: "OK", callback: () => setTimeout(endTurn, 400) }
+                ]);
+                sfxDecline();
+                return;
+            }
+
+            player.balance -= tile.price;
+            tile.owner = currentPlayerIndex;
+            tile.level = 1;
+
+            if (player.role === "Merchant") {
+                player.balance += 50;
+                logSystem(`Merchant Bonus: +$50 rebate credit assigned.`);
+            }
+
+            logSystem(`${player.name} acquired ${tile.name} for $${tile.price}.`);
+            sfxSuccess();
+            checkAndLevelSets(tile.group);
+            updateGameUI();
+            drawBoard();
+            setTimeout(endTurn, 400);
+        }
+
+        function checkAndLevelSets(group) {
+            const props = BOARD_TILES.filter(t => t.type === "property" && t.group === group);
+            const checkOwner = props[0].owner;
+            if (checkOwner !== null && props.every(p => p.owner === checkOwner)) {
+                props.forEach(p => { if (p.level < 5) p.level += 1; });
+                logSystem(`COLOR COMPLETE SET: Level upgraded automatically for all ${group.toUpperCase()} deeds.`);
+                sfxUpgrade();
+            }
+        }
+    </script>
+
+    <script>
+        // Rent calculations with automated debt mitigation
+        function triggerRentAutomation(player, tile, rentAmt) {
+            const creditor = players[tile.owner];
+            
+            if (player.balance >= rentAmt) {
+                showCustomModal(
+                    "RENT LIABILITY SCANNED",
+                    `System detected rent liability. You owe $${rentAmt} to ${creditor.name} for landing on ${tile.name}.`,
+                    "fa-hand-holding-dollar",
+                    [
+                        {
+                            text: "PAY RENT (OK)",
+                            callback: () => {
+                                player.balance -= rentAmt;
+                                creditor.balance += rentAmt;
+                                logSystem(`Rent transaction processed: $${rentAmt} from ${player.name} to ${creditor.name}.`);
+                                sfxRent();
+                                updateGameUI();
+                                setTimeout(endTurn, 400);
+                            }
+                        }
+                    ]
+                );
+            } else {
+                // Insufficient funds -> Must trigger liquidation protocol
+                activeDebt = { player, creditor, amount: rentAmt };
+                renderDebtLiquidationUI();
+            }
+        }
+
+        function renderDebtLiquidationUI() {
+            if (!activeDebt) return;
+            const player = activeDebt.player;
+            const creditor = activeDebt.creditor;
+            const rentAmt = activeDebt.amount;
+            const shortage = rentAmt - player.balance;
+
+            const ownedProperties = BOARD_TILES.filter(t => t.type === "property" && t.owner === (player.id - 1));
+
+            let propertiesHtml = "";
+            if (ownedProperties.length === 0) {
+                propertiesHtml = `<p class="text-rose-400 font-bold my-2 text-xs">No coordinates or assets left to sell!</p>`;
+            } else {
+                propertiesHtml = `<div class="space-y-1.5 my-3 max-h-[140px] overflow-y-auto pr-1">`;
+                ownedProperties.forEach(p => {
+                    propertiesHtml += `
+                        <div class="flex justify-between items-center p-2 rounded bg-slate-900 border border-slate-800">
+                            <span class="font-bold text-xs" style="color: ${COLOR_MAP[p.group]}">${p.name}</span>
+                            <button onclick="liquidatePropertyDirect(${p.id})" class="px-2 py-1 bg-rose-500 hover:bg-rose-400 text-white text-[9px] font-bold uppercase rounded transition-colors">
+                                LIQUIDATE (+$${p.price})
+                            </button>
+                        </div>
+                    `;
+                });
+                propertiesHtml += `</div>`;
+            }
+
+            const actions = [];
+            if (player.balance >= rentAmt) {
+                actions.push({
+                    text: "DISCHARGE DEBT",
+                    callback: () => {
+                        player.balance -= rentAmt;
+                        creditor.balance += rentAmt;
+                        logSystem(`Debt discharged. Transferred $${rentAmt} rent from ${player.name} to ${creditor.name}.`);
+                        activeDebt = null;
+                        sfxRent();
+                        updateGameUI();
+                        setTimeout(endTurn, 400);
+                    }
+                });
+            } else {
+                actions.push({
+                    text: "DECLARE BANKRUPTCY",
+                    callback: () => {
+                        executeBankruptcy(player);
+                    }
+                });
+            }
+
+            showCustomModal(
+                "LIQUIDATION PROTOCOL ACTIVE",
+                `Shortage: $${shortage}. You owe ${creditor.name} rent of $${rentAmt}. Sell owned property coordinates to clear balance:`,
+                "fa-triangle-exclamation",
+                actions,
+                propertiesHtml
+            );
+        }
+
+        // Global callback for property sales
+        window.liquidatePropertyDirect = function(tileId) {
+            const tile = BOARD_TILES[tileId];
+            if (!activeDebt || tile.owner !== (activeDebt.player.id - 1)) return;
+            
+            activeDebt.player.balance += tile.price;
+            tile.owner = null;
+            tile.level = 1;
+
+            logSystem(`${activeDebt.player.name} liquidated ${tile.name} back to the ledger pool for $${tile.price}.`);
+            sfxSuccess();
+            updateGameUI();
+            drawBoard();
+            renderDebtLiquidationUI();
+        };
+
+        function executeBankruptcy(bankruptPlayer) {
+            // Retrieve winner with highest money count
+            let winner = null;
+            let maxAmount = -1;
+            players.forEach(p => {
+                if (p.balance > maxAmount) {
+                    maxAmount = p.balance;
+                    winner = p;
+                }
+            });
+
+            showCustomModal(
+                "MATCH PROCESSOR TERMINATED",
+                `${bankruptPlayer.name} declared Bankruptcy. Central session finished. Winner is:`,
+                "fa-trophy",
+                [
+                    {
+                        text: "INITIALIZE SYSTEM REBOOT",
+                        callback: () => {
+                            location.reload();
+                        }
+                    }
+                ],
+                `<div class="my-4 text-center">
+                    <span class="text-xl font-extrabold tracking-widest font-['Orbitron']" style="color:${winner.color}">${winner.name}</span>
+                    <p class="text-sm font-mono mt-1 text-emerald-400">Total Liquid Balance: $${winner.balance}</p>
+                 </div>`
+            );
+            logSystem(`Bankruptcy declared. Match terminated. Winner: ${winner.name}.`);
+            sfxDecline();
+        }
+    </script>
+
+    <script>
+        function triggerRewardAutomation() {
+            const player = players[currentPlayerIndex];
+            const bonusOptions = [50, 100, 150, 200];
+            const reward = bonusOptions[Math.floor(Math.random() * bonusOptions.length)];
+            
+            player.balance += reward;
+            logSystem(`Electronic Reward: ${player.name} received $${reward} bonus dividend.`);
+            sfxSuccess();
+
+            // Investor passive trigger
+            players.forEach((p, idx) => {
+                if (p.role === "Investor" && idx !== currentPlayerIndex) {
+                    p.balance += 100;
+                    logSystem(`Investor Dividend: P${p.id} collected passive $100 dividend.`);
+                }
+            });
+
+            updateGameUI();
+
+            showCustomModal(
+                "REWARD COLLECTED",
+                `System credited your card with +$${reward} in automated reward funds.`,
+                "fa-gift",
+                [
+                    { text: "OK", callback: () => setTimeout(endTurn, 400) }
+                ]
+            );
+        }
+
+        function triggerFlightAutomation() {
+            const player = players[currentPlayerIndex];
+            const cost = player.role === "Frequent Flyer" ? 50 : 100;
+
+            showCustomModal(
+                "BOARD SUB-ORBITAL FLIGHT?",
+                `Do you want to book sub-orbital flight transit for $${cost}? warping allows you to jump to ANY unowned board space immediately.`,
+                "fa-plane-departure",
+                [
+                    {
+                        text: "BOARD FLIGHT (-$" + cost + ")",
+                        callback: () => {
+                            if (player.balance < cost) {
+                                showCustomModal("TRANSACTION DENIED", "ATM reports insufficient travel credits.", "fa-ban", [
+                                    { text: "OK", callback: () => setTimeout(endTurn, 400) }
+                                ]);
+                                sfxDecline();
+                            } else {
+                                player.balance -= cost;
+                                logSystem(`${player.name} secured a flight transit voucher.`);
+                                sfxSuccess();
+                                updateGameUI();
+                                triggerImmediateFlightSelect();
+                            }
+                        }
+                    },
+                    {
+                        text: "STAY ON RUNWAY",
+                        callback: () => {
+                            setTimeout(endTurn, 400);
+                        }
+                    }
+                ]
+            );
+        }
+
+        function triggerImmediateFlightSelect() {
+            showCustomModal(
+                "CHOOSE DESTINATION COORDINATES",
+                "Select any space on the board directly with your mouse pointer / screen tap to warp.",
+                "fa-plane-departure",
+                []
+            );
+            
+            // Set temporary trigger capture
+            const selectDest = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.clientX - rect.left;
+                const clientY = e.clientY - rect.top;
+                const x = (clientX / rect.width) * canvas.width;
+                const y = (clientY / rect.height) * canvas.height;
+
+                for (let i = 0; i < 36; i++) {
+                    const coord = getSpaceCoordinates(i, canvas.width, canvas.height);
+                    if (x >= coord.x - coord.w/2 && x <= coord.x + coord.w/2 &&
+                        y >= coord.y - coord.h/2 && y <= coord.y + coord.h/2) {
+                        
+                        canvas.removeEventListener('click', selectDest);
+                        const player = players[currentPlayerIndex];
+                        player.currentSpace = i;
+                        logSystem(`${player.name} completed flight directly to sector ${BOARD_TILES[i].name}.`);
+                        sfxSuccess();
+                        
+                        closeModal();
+                        drawBoard();
+                        updateGameUI();
+                        
+                        // Treat destination landing
+                        setTimeout(evaluateSpaceLanding, 400);
+                        break;
+                    }
+                }
+            };
+
+            setTimeout(() => {
+                canvas.addEventListener('click', selectDest);
+            }, 300);
+        }
+
+        // Automated Mystery Core loop
+        function triggerMysteryAutomation() {
+            const player = players[currentPlayerIndex];
+            const deckSize = MYSTERY_DECK.length;
+            const card = MYSTERY_DECK[Math.floor(Math.random() * deckSize)];
+
+            if (card.effect === "loss" && player.balance < Math.abs(card.amount)) {
+                // Instigate liquidation system
+                activeDebt = { player, creditor: { name: "System Firewall Core", id: "ATM" }, amount: Math.abs(card.amount) };
+                renderMysteryLiquidationUI(card.text);
+                return;
+            }
+
+            player.balance += card.amount;
+            if (player.balance < 0) player.balance = 0;
+
+            logSystem(`Mystery Card: ${card.text}`);
+            if (card.amount < 0) sfxDecline(); else sfxSuccess();
+
+            showCustomModal(
+                "MYSTERY CHIP RESOLVED",
+                card.text,
+                "fa-circle-question",
+                [
+                    { text: "OK", callback: () => setTimeout(endTurn, 400) }
+                ]
+            );
+            updateGameUI();
+        }
+
+        function renderMysteryLiquidationUI(descText) {
+            if (!activeDebt) return;
+            const player = activeDebt.player;
+            const rentAmt = activeDebt.amount;
+            const shortage = rentAmt - player.balance;
+
+            const ownedProperties = BOARD_TILES.filter(t => t.type === "property" && t.owner === (player.id - 1));
+
+            let propertiesHtml = "";
+            if (ownedProperties.length === 0) {
+                propertiesHtml = `<p class="text-rose-400 font-bold my-2 text-xs">No assets left to sell!</p>`;
+            } else {
+                propertiesHtml = `<div class="space-y-1.5 my-3 max-h-[140px] overflow-y-auto pr-1">`;
+                ownedProperties.forEach(p => {
+                    propertiesHtml += `
+                        <div class="flex justify-between items-center p-2 rounded bg-slate-900 border border-slate-800">
+                            <span class="font-bold text-xs" style="color: ${COLOR_MAP[p.group]}">${p.name}</span>
+                            <button onclick="liquidatePropertyDirectMystery(${p.id})" class="px-2 py-1 bg-rose-500 hover:bg-rose-400 text-white text-[9px] font-bold uppercase rounded transition-colors">
+                                SELL (+$${p.price})
+                            </button>
+                        </div>
+                    `;
+                });
+                propertiesHtml += `</div>`;
+            }
+
+            const actions = [];
+            if (player.balance >= rentAmt) {
+                actions.push({
+                    text: "PAY PENALTY",
+                    callback: () => {
+                        player.balance -= rentAmt;
+                        logSystem(`System penalty cleared.`);
+                        activeDebt = null;
+                        updateGameUI();
+                        setTimeout(endTurn, 400);
+                    }
+                });
+            } else {
+                actions.push({
+                    text: "DECLARE BANKRUPTCY",
+                    callback: () => {
+                        executeBankruptcy(player);
+                    }
+                });
+            }
+
+            showCustomModal(
+                "LIQUIDATION SYSTEM RUNNING",
+                `${descText} You are short $${shortage}. Liquidate assets to pay penalty:`,
+                "fa-triangle-exclamation",
+                actions,
+                propertiesHtml
+            );
+        }
+
+        window.liquidatePropertyDirectMystery = function(tileId) {
+            const tile = BOARD_TILES[tileId];
+            if (!activeDebt || tile.owner !== (activeDebt.player.id - 1)) return;
+            
+            activeDebt.player.balance += tile.price;
+            tile.owner = null;
+            tile.level = 1;
+
+            logSystem(`${activeDebt.player.name} sold ${tile.name} back to clear penalty.`);
+            sfxSuccess();
+            updateGameUI();
+            drawBoard();
+            renderMysteryLiquidationUI("");
+        };
+
+        function endTurn() {
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+            sfxBleep();
+            updateGameUI();
+            drawBoard();
+        }
+    </script>
+
+    <script>
+        // 5. HELPER CORES
+        function logSystem(msg) {
+            const logBox = document.getElementById("auditLog");
+            if (!logBox) return;
+            const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            logBox.innerHTML = `[${timeStr}] ${msg}<br>` + logBox.innerHTML;
+        }
+
+        function showCustomModal(title, text, iconClass = "fa-info-circle", actions = null, injectHtml = "") {
+            document.getElementById("modalTitle").innerText = title;
+            document.getElementById("modalBody").innerHTML = text;
+            
+            const iconContainer = document.getElementById("modalIconContainer");
+            iconContainer.innerHTML = `<i class="fa-solid ${iconClass}"></i>`;
+
+            // Setup injection viewport
+            const body = document.getElementById("modalBody");
+            if (injectHtml) {
+                body.innerHTML = text + injectHtml;
+            }
+
+            const btnContainer = document.getElementById("modalActionBtnContainer");
+            btnContainer.innerHTML = ''; 
+
+            const activeNotice = document.getElementById("activeActionNotice");
+            if (activeNotice) activeNotice.classList.remove("hidden");
+            
+            if (actions && actions.length > 0) {
+                actions.forEach(act => {
+                    const btn = document.createElement("button");
+                    btn.className = "px-4 py-2 bg-gradient-to-tr from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-slate-950 text-xs font-black tracking-widest rounded shadow font-['Orbitron'] uppercase transition-all";
+                    btn.innerText = act.text;
+                    btn.onclick = () => {
+                        sfxBleep();
+                        if (activeNotice) activeNotice.classList.add("hidden");
+                        document.getElementById("customModal").classList.add("hidden");
+                        if (act.callback) act.callback();
+                    };
+                    btnContainer.appendChild(btn);
+                });
+            } else {
+                const btn = document.createElement("button");
+                btn.className = "px-6 py-2 bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-black tracking-widest rounded font-['Orbitron'] transition-colors";
+                btn.innerText = "CLOSE PROTOCOL";
+                btn.onclick = () => {
+                    sfxBleep();
+                    if (activeNotice) activeNotice.classList.add("hidden");
+                    document.getElementById("customModal").classList.add("hidden");
+                };
+                btnContainer.appendChild(btn);
+            }
+
+            document.getElementById("customModal").classList.remove("hidden");
+        }
+
+        function closeModal() {
+            sfxBleep();
+            const activeNotice = document.getElementById("activeActionNotice");
+            if (activeNotice) activeNotice.classList.add("hidden");
+            document.getElementById("customModal").classList.add("hidden");
+        }
+    </script>
+</body>
+</html>
+```
+<!...eof>
+
+<!...### Summary of Improvements Made
+
+1. **Fixed Fatal Console Crash Sources**:
+   - Added the missing **Modal Container markup** (`#customModal`, `#modalTitle`, `#modalBody`, `#modalActionBtnContainer`) so action dialogs (buying deeds, processing rent, flight path selection) can render successfully without throwing `NullPointer` exceptions.
+   - Built a dedicated **CORES SCANNER (inspector)** element (`#inspectorContent`) inside the left sidebar. Players can now click or tap any board sector coordinates, and the property database yields level pricing metrics instantly.
+2. **Integrated Browser-Synthesized Audio Engine**:
+   - Fixed the missing audio functions (`sfxBleep`, `sfxSuccess`, `sfxDecline`, `sfxUpgrade`, `sfxRent`).
+   - Implemented a purely synthesized Web Audio API oscillator. This guarantees sound triggers reliably without having to fetch remote audio files (which frequently fail due to CORS or hosting availability issues). Included a clean audio toggle button to mute/unmute the terminal.
+3. **Player Profiles & Specialisms**:
+   - Clearly documented the specialized profiles on-screen so players can strategize during setup:
+     * **P1: Merchant** gets **+$50** rebates back into their account balance for every scanned property they buy.
+     * **P2: Investor** passively tracks reward tiles and gains **+$100** when anyone else triggers a Reward tile.
+     * **P3: Frequent Flyer** warp vouchers cost only **$50** (normally $100) when flying around the board.
+     * **P4: Reward Hunter** claims a double GO allowance of **$400** (normally $200) when passing START.
+4. **Improved Layout & Responsive Aesthetics**:
+   - Upgraded structural grids with modern neutral glassmorphism aesthetics.
+   - Optimized spacing using responsive Tailwind styles, ensuring the simulator scales cleanly across smaller laptops, tablets, and full-resolution desktop monitors.>
